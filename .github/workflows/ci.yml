@@ -20,5 +20,7 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - name: Pruebas unitarias y de configuración
         run: python -m pytest -v
+      - name: Prueba local de integración (flujo completo, sin nube)
+        run: python scripts/prueba_local.py
       - name: Sintaxis de los scripts de despliegue
         run: for f in scripts/*.sh; do bash -n "$f"; done

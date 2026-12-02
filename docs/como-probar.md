@@ -6,7 +6,7 @@ prueba indica qué criterio de la rúbrica respalda y qué captura tomar.
 | Nivel | Dónde | Necesita GCP | Tiempo |
 |---|---|---|---|
 | 1. Pruebas automatizadas | Local o GitHub Actions | No | 5 s |
-| 2. Prueba de humo local | Local | No | 2 min |
+| 2. Integración local y prueba de humo | Local o GitHub Actions | No | 1–2 min |
 | 3. Flujo local con emuladores | Cloud Shell | Solo `gcloud` | 10 min |
 | 4. Extremo a extremo en la nube | Cloud Shell | Sí (`transglobal-gcp-pr`) | 20 min |
 
@@ -36,7 +36,32 @@ así que no necesitan credenciales ni internet.
 
 ---
 
-## Nivel 2 — Prueba de humo local (sin nube)
+## Nivel 2 — Integración local (y prueba de humo)
+
+### 2.1 Flujo completo con `scripts/prueba_local.py`
+
+Ejecuta el código **real** de `api/` y `funcion/`. Solo Pub/Sub y Firestore
+se reemplazan por dobles en memoria; el doble de Pub/Sub aplica la misma
+política que `scripts/30-deploy.sh` (hasta 5 intentos y luego DLQ). También
+corre en cada push (GitHub Actions).
+
+```bash
+.venv/bin/python scripts/prueba_local.py
+```
+
+| Escenario | Resultado esperado | Qué demuestra |
+|---|---|---|
+| 1. Evento válido con `Idempotency-Key` | API 202 → función `CREATED` | Flujo completo |
+| 2. Mismo evento, misma clave | API 202 → función `DUPLICATE` | Idempotencia de extremo a extremo |
+| 3. Evento inválido | API 400, 0 mensajes publicados | Validación antes de la cola |
+| 4. Pub/Sub no disponible | API 503 | El cliente puede reintentar |
+| 5. Reintento tras el 503; Firestore falla 2 veces | intentos 1-2 fallan, intento 3 `CREATED` | Reintentos ante error transitorio |
+| 6. Firestore caído siempre | intentos 1-5 fallan → DLQ | Dead-letter topic |
+
+Termina con `OK: todos los escenarios se comportaron como se esperaba`; si
+algo no coincide, el script falla (y el CI también).
+
+### 2.2 Prueba de humo con los servidores locales
 
 Levanta la API y la función en tu máquina y prueba los caminos que no tocan
 Pub/Sub ni Firestore.

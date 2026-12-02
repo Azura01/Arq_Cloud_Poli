@@ -24,11 +24,16 @@ gcloud pubsub subscriptions describe "$BQ_SUBSCRIPTION" >/dev/null 2>&1 \
        --bigquery-table="${PROJECT_ID}:${BQ_DATASET}.${BQ_TABLE}" --write-metadata
 
 cat <<SQL
-Consulta de verificación (pegar en BigQuery):
-  SELECT publish_time,
-         JSON_VALUE(data, '$.event_id')    AS event_id,
-         JSON_VALUE(data, '$.moneda')      AS moneda,
-         CAST(JSON_VALUE(data, '$.monto') AS NUMERIC) AS monto
-  FROM \`${PROJECT_ID}.${BQ_DATASET}.${BQ_TABLE}\`
-  ORDER BY publish_time DESC LIMIT 10;
+Consultas de verificación (pegar en BigQuery):
+
+-- Últimos eventos recibidos
+SELECT publish_time, JSON_VALUE(data, '$.event_id') AS event_id
+FROM \`${PROJECT_ID}.${BQ_DATASET}.${BQ_TABLE}\`
+ORDER BY publish_time DESC LIMIT 10;
+
+-- Monto por moneda (la consulta que aparece en el informe)
+SELECT JSON_VALUE(data, '$.moneda') AS moneda, COUNT(*) AS eventos,
+       SUM(CAST(JSON_VALUE(data, '$.monto') AS NUMERIC)) AS monto_total
+FROM \`${PROJECT_ID}.${BQ_DATASET}.${BQ_TABLE}\`
+GROUP BY moneda;
 SQL

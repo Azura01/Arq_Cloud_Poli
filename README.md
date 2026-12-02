@@ -42,6 +42,7 @@ Guía completa: [docs/como-probar.md](docs/como-probar.md). Lo mínimo:
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python -m pytest -q        # 16 passed
+.venv/bin/python scripts/prueba_local.py   # flujo completo: 202/400/503, CREATED/DUPLICATE, reintentos, DLQ
 ```
 
 ## Despliegue (Cloud Shell)
