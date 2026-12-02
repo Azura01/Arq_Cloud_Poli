@@ -7,7 +7,7 @@ Orden recomendado. Los pasos con ☁️ requieren acceso al proyecto
 - [ ] Comparar `api/main.py` y `funcion/main.py` con el código desplegado
       (`apis-financieras-serverless`). El repo debe contener **lo que corre**:
       o se redespliega desde este repo (paso B) o se sube aquí el código real.
-- [ ] `pytest -q` → captura con **12 passed**.
+- [ ] `pytest -q` → captura con **16 passed**.
 
 ## B. Despliegue ☁️ (en Cloud Shell: `git clone` del repo y `cd`)
 - [ ] Revisar `scripts/config.env` (nombre real del gateway y del dataset).

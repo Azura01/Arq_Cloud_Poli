@@ -19,10 +19,10 @@ si **reemplaza** o **se agrega**.
 
 El código fuente del flujo, los scripts de despliegue y las pruebas
 automatizadas se encuentran en el repositorio del proyecto: https://github.com/Azura01/Arq_Cloud_Poli.
-La API y la función cuentan con 12 pruebas unitarias que verifican la
+El repositorio incluye 16 pruebas automatizadas, ejecutadas en cada cambio con GitHub Actions, que verifican la
 validación de datos, la respuesta 202, el comportamiento ante fallos de Pub/Sub
 (503), la detección de duplicados (CREATED / DUPLICATE) y la propagación de
-errores transitorios para que Pub/Sub reintente.
+errores transitorios para que Pub/Sub reintente, además de la configuración de seguridad y cuota del gateway.
 
 **Fragmento 1 — Publicación del evento en la API (`api/main.py`)**
 
@@ -57,7 +57,7 @@ except AlreadyExists:
 log("INFO", "Evento procesado y almacenado", status="CREATED", event_id=evento["event_id"])
 ```
 
-*(Captura sugerida: salida de `pytest` con los 12 tests en verde.)*
+*(Captura sugerida: salida de `pytest` con los 16 tests en verde.)*
 
 ---
 

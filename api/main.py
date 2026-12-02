@@ -26,6 +26,7 @@ MONEDAS_PERMITIDAS = {"COP", "USD"}
 MONTO_MAXIMO = Decimal("1000000000")  # tope de negocio para rechazar valores absurdos
 
 app = Flask(__name__)
+app.json.ensure_ascii = False  # respuestas con tildes legibles ("número", no "n\u00famero")
 
 # El cliente se crea una sola vez por instancia y se reutiliza entre solicitudes.
 # Se inicializa de forma perezosa (lazy) para no alargar el cold start ni

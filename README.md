@@ -1,5 +1,7 @@
 # Arquitectura Serverless y Event-Driven en GCP
 
+[![CI](https://github.com/Azura01/Arq_Cloud_Poli/actions/workflows/ci.yml/badge.svg)](https://github.com/Azura01/Arq_Cloud_Poli/actions/workflows/ci.yml)
+
 Entrega 2 — *Construcción de Software con Tecnología Cloud*, Politécnico Grancolombiano.
 
 Flujo de registro de transacciones financieras simuladas sobre la plataforma de
@@ -27,15 +29,19 @@ flowchart LR
 | `gateway/openapi.yaml` | Configuración de API Gateway: API key, backend con OIDC y cuota (rate limiting) |
 | `scripts/` | Infraestructura reproducible con `gcloud`, numerada en orden de ejecución |
 | `monitoring/` | Políticas de alerta (DLQ, errores 5xx, latencia p95) |
-| `tests/` | Pruebas unitarias con dobles de Pub/Sub y Firestore |
+| `tests/` | Pruebas de la API, la función y la configuración (dobles de Pub/Sub y Firestore) |
+| `.github/workflows/ci.yml` | CI: pruebas y sintaxis de scripts en cada push |
+| `docs/como-probar.md` | **Guía de pruebas en 4 niveles**, de local a extremo a extremo en GCP |
 | `docs/` | Diagrama, textos para el informe y checklist de evidencias |
 
-## Pruebas locales
+## Pruebas
+
+Guía completa: [docs/como-probar.md](docs/como-probar.md). Lo mínimo:
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest -q        # 12 passed
+.venv/bin/python -m pytest -q        # 16 passed
 ```
 
 ## Despliegue (Cloud Shell)

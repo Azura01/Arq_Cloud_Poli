@@ -1,0 +1,24 @@
+# Integración continua: en cada push y pull request se ejecutan las pruebas
+# y se revisa la sintaxis de los scripts. No despliega (eso requiere
+# credenciales de GCP y se hace con scripts/ desde Cloud Shell).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"   # mismo runtime que la función (python312)
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Pruebas unitarias y de configuración
+        run: python -m pytest -v
+      - name: Sintaxis de los scripts de despliegue
+        run: for f in scripts/*.sh; do bash -n "$f"; done
