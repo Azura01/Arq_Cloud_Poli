@@ -1,0 +1,86 @@
+# Configuración de API Gateway (API `academico-finanzas`).
+# Swagger 2.0 es el formato que exige API Gateway.
+# Reemplace BACKEND_URL por la URL de Cloud Run (lo hace scripts/40-gateway.sh).
+swagger: '2.0'
+info:
+  title: academico-eventos-financieros
+  version: '1.1.0'
+schemes: [https]
+produces: [application/json]
+consumes: [application/json]
+
+# Backend: el gateway firma cada llamada con un token OIDC de su cuenta de
+# servicio (academico-gateway). Cloud Run solo acepta ese token (sin acceso público).
+x-google-backend:
+  address: BACKEND_URL
+  jwt_audience: BACKEND_URL
+  path_translation: APPEND_PATH_TO_ADDRESS
+  deadline: 30.0
+
+# Control de acceso: toda llamada debe traer una API key válida del proyecto.
+securityDefinitions:
+  api_key:
+    type: apiKey
+    name: x-api-key
+    in: header
+security:
+  - api_key: []
+
+# Protección ante abuso (rate limiting): cuota por consumidor.
+# La API key identifica al proyecto consumidor; si supera 60 solicitudes por
+# minuto, el gateway responde 429 Too Many Requests SIN llegar a Cloud Run.
+x-google-management:
+  metrics:
+    - name: solicitudes-eventos
+      displayName: Solicitudes de registro de eventos
+      valueType: INT64
+      metricKind: DELTA
+  quota:
+    limits:
+      - name: limite-eventos-por-minuto
+        metric: solicitudes-eventos
+        unit: 1/min/{project}
+        values:
+          STANDARD: 60
+
+paths:
+  /health:
+    get:
+      operationId: health
+      security: []          # el chequeo de salud no exige API key
+      responses:
+        '200':
+          description: Servicio disponible
+  /eventos:
+    post:
+      operationId: registrarEvento
+      x-google-quota:
+        metricCosts:
+          solicitudes-eventos: 1
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          type: string
+          required: false
+          description: UUID para que los reintentos del cliente no dupliquen el evento
+        - name: evento
+          in: body
+          required: true
+          schema:
+            type: object
+            required: [tipo_evento, monto, moneda]
+            properties:
+              tipo_evento: {type: string, enum: [TRANSACCION_REGISTRADA]}
+              monto: {type: number}
+              moneda: {type: string, enum: [COP, USD]}
+      responses:
+        '202':
+          description: Evento aceptado y publicado en Pub/Sub
+        '400':
+          description: Evento inválido
+        '401':
+          description: API key ausente o inválida
+        '429':
+          description: Cuota excedida (rate limiting)
+        '503':
+          description: Pub/Sub no disponible; reintentar con la misma Idempotency-Key

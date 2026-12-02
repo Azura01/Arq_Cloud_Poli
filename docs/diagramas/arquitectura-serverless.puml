@@ -1,0 +1,54 @@
+@startuml arquitectura-serverless
+!pragma layout smetana
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam ArrowColor #5B6B7F
+skinparam BorderColor #5B6B7F
+title Arquitectura Serverless y Event-Driven — GCP (versión 2)
+
+actor "Aplicaciones\nconsumidoras" as cliente
+
+rectangle "Google Cloud Platform — proyecto transglobal-gcp-pr" as gcp {
+
+  rectangle "Infraestructura previa (Entrega 1)" as previa #F7F7F7 {
+    rectangle "Load Balancer +\nCloud Armor (WAF)" as lb #E8F1FB
+    rectangle "Cloud Run\nAPIs de consulta" as apis #DCEBFC
+    database "Cloud SQL\n(IP privada, VPC)" as sql #F3E5F5
+    database "BigQuery\nanalítica" as bq #F3E5F5
+  }
+
+  rectangle "Flujo serverless (Entrega 2)" as nuevo #FFFFFF {
+    rectangle "API Gateway — academico-finanzas\nAPI key + cuota 60 solicitudes/min" as gw #DCEBFC
+    rectangle "Cloud Run — academico-api\nvalida · asigna event_id · responde 202" as api #DCEBFC
+    queue "Pub/Sub\nacademico-eventos-financieros" as topic #FFF4CC
+    rectangle "Eventarc — trigger\nreintento con backoff 10–60 s" as eventarc #FFF4CC
+    rectangle "Cloud Run functions — academico-funcion\nidempotencia: create() por event_id" as fn #D5F5E3
+    database "Firestore\nacademico-eventos / eventos" as fs #D5F5E3
+    queue "DLQ — academico-eventos-dlq\n(tras 5 intentos fallidos)" as dlq #FADBD8
+  }
+
+  rectangle "Transversal" as trans #F7F7F7 {
+    rectangle "IAM: 4 cuentas de servicio\n(mínimo privilegio)" as iam #FDE2E2
+    rectangle "Secret Manager" as sm #FDE2E2
+    rectangle "Cloud Logging (logs JSON)\nMonitoring: métricas, alertas, SLO" as obs #FDE2E2
+  }
+}
+
+cliente --> lb : consultas HTTPS
+lb --> apis
+apis --> sql
+apis --> bq
+cliente --> gw : POST /eventos (x-api-key)
+gw --> api : token OIDC (run.invoker)
+api --> topic : publica TRANSACCION_REGISTRADA
+topic --> eventarc
+eventarc --> fn : CloudEvent (al menos una vez)
+fn --> fs : CREATED / DUPLICATE
+eventarc ..> dlq : mensaje que falla 5 veces
+api ..> obs
+fn ..> obs
+dlq ..> obs : alerta si > 0
+iam .. sm
+@enduml

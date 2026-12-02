@@ -1,0 +1,18 @@
+{
+  "displayName": "Eventos en la DLQ (procesamiento fallido)",
+  "documentation": {
+    "content": "Hay mensajes en academico-eventos-dlq-sub: fallaron 5 entregas. Revisar logs de academico-funcion con severity>=ERROR y reprocesar desde la DLQ.",
+    "mimeType": "text/markdown"
+  },
+  "combiner": "OR",
+  "conditions": [{
+    "displayName": "Mensajes sin entregar en la DLQ > 0",
+    "conditionThreshold": {
+      "filter": "resource.type = \"pubsub_subscription\" AND resource.labels.subscription_id = \"academico-eventos-dlq-sub\" AND metric.type = \"pubsub.googleapis.com/subscription/num_undelivered_messages\"",
+      "comparison": "COMPARISON_GT",
+      "thresholdValue": 0,
+      "duration": "60s",
+      "aggregations": [{"alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_MAX"}]
+    }
+  }]
+}

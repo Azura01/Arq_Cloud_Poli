@@ -1,0 +1,18 @@
+{
+  "displayName": "API academico-api: respuestas 5xx",
+  "documentation": {
+    "content": "La API devuelve errores 5xx (p. ej. 503 por fallo al publicar en Pub/Sub). Revisar logs con status=PUBLISH_FAILED.",
+    "mimeType": "text/markdown"
+  },
+  "combiner": "OR",
+  "conditions": [{
+    "displayName": "Más de 5 respuestas 5xx en 5 minutos",
+    "conditionThreshold": {
+      "filter": "resource.type = \"cloud_run_revision\" AND resource.labels.service_name = \"academico-api\" AND metric.type = \"run.googleapis.com/request_count\" AND metric.labels.response_code_class = \"5xx\"",
+      "comparison": "COMPARISON_GT",
+      "thresholdValue": 5,
+      "duration": "0s",
+      "aggregations": [{"alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_SUM"}]
+    }
+  }]
+}
