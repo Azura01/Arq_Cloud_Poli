@@ -158,26 +158,23 @@ cambio de pagar una instancia encendida permanentemente.
 
 ## 4.3 Estimación de costos — REEMPLAZA el párrafo actual
 
-Estimamos el costo mensual para dos escenarios. Un dato importante: la cuota
-gratuita de Firestore solo aplica a la base de datos `(default)`; nuestra base
-`academico-eventos` es una base con nombre, por lo que **sus operaciones se
-cobran desde la primera escritura**.
+Supuestos: 0,1 s de CPU por solicitud en la API y 0,2 s por evento en la
+función; mensajes de ~1 KB; precios de lista de us-central1 (diciembre de
+2026); tasa de cambio **1 USD = 3.445 COP**. La base `academico-eventos` es
+una base con nombre y **no tiene cuota gratuita de Firestore**.
 
 | Servicio | Base de cobro | 30.000 eventos/mes | 3.000.000 eventos/mes |
 |---|---|---|---|
-| API Gateway | 2 M llamadas gratis; luego USD 3 por millón | USD 0 | 1 M × 3 = USD 3,00 |
-| Cloud Run (API + función) | 2 M solicitudes gratis; luego USD 0,40 por millón + CPU/memoria | USD 0 | 4 M × 0,40 = USD 1,60 + CPU **[VERIFICAR]** |
-| Pub/Sub | 10 GiB gratis al mes | USD 0 (~60 MB) | USD 0 (~6 GB) |
-| Firestore (base con nombre) | Por escritura y almacenamiento | centavos **[VERIFICAR]** | ~USD 3 **[VERIFICAR]** |
-| Cloud Logging | 50 GiB gratis por proyecto | USD 0 | USD 0 |
-| **Total aproximado** | | **< USD 1** | **~USD 10** |
+| API Gateway | 2 M llamadas gratis; luego USD 3 por millón | USD 0,00 · COP 0 | USD 3,00 · COP 10.335 |
+| Cloud Run: solicitudes | 2 M gratis; luego USD 0,40 por millón | USD 0,00 · COP 0 | USD 1,60 · COP 5.512 |
+| Cloud Run: CPU | 180.000 vCPU-s gratis; luego USD 0,000024 por vCPU-s | USD 0,00 · COP 0 | USD 17,28 · COP 59.530 |
+| Pub/Sub (incl. suscripción BigQuery) | 10 GiB gratis al mes | USD 0,00 · COP 0 | USD 0,50 · COP 1.722 |
+| Firestore (base con nombre) | USD 0,09 por 100.000 escrituras + USD 0,15 por GB | USD 0,03 · COP 93 | USD 2,93 · COP 10.077 |
+| Cloud Logging | 50 GiB gratis por proyecto | USD 0,00 · COP 0 | USD 0,00 · COP 0 |
+| **Total mensual** | | **USD 0,03 · COP 93** | **USD 25,30 · COP 87.176** |
 
-**[VERIFICAR: confirmar en la calculadora de precios de GCP
-(cloud.google.com/products/calculator) con la región real y pegar la captura.]**
-
-El costo crece de forma lineal con el uso y es cero sin tráfico. El riesgo
-está en el crecimiento no controlado (un bucle de reintentos o un ataque), por
-eso combinamos la cuota del gateway, el límite de instancias y la DLQ.
+En el escenario alto, el rubro dominante es la CPU de la función
+(concurrencia 1); subir su concurrencia a 10 lo reduciría de forma importante.
 
 ## 4.4 Comportamiento ante picos — SE AGREGA al párrafo actual
 
